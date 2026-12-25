@@ -17,7 +17,7 @@ def get_font(name,size,provided):
     if not path:
         path=subprocess.check_output(['fc-match','-f','%{file}',name],text=True).strip()
     return ImageFont.truetype(path,size)
-def wrap(txt,font,width=720):
+def wrap(txt,font,width=860):
     lines=[]
     for para in txt.splitlines():
         current=''
