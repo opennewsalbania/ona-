@@ -31,13 +31,6 @@ def wrap(txt,font,width=860):
     if not 1<=len(lines)<=4 or any(font.getlength(l)>width for l in lines):
         raise ValueError('Titulli duhet shkurtuar në maksimum 4 rreshta')
     return lines
-def pick_logo(src,start,duration):
-    # Logoja e bardhë mbi sfond të errët, e kuqe mbi sfond të çelët (sipas kontrastit mesatar në këndin e logos).
-    lum=[]
-    for k in range(6):
-        raw=subprocess.check_output(['ffmpeg','-v','error','-ss',str(start+duration*(k+0.5)/6),'-i',str(src),'-frames:v','1','-vf','scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,crop=168:112:36:93,scale=16:16,format=gray','-f','rawvideo','-'])
-        lum+=[(v/255)**2.2 for v in raw]
-    return 'kuqe' if lum and sum(lum)/len(lum)>0.33 else 'bardhe'
 def alpha(y):
     # Gradenti i lokalizuar: vlerësim nga një kuadër EESC, jo vlerat e kodit origjinal.
     if y<=1100 or y>=1720: return 0
@@ -57,7 +50,7 @@ def main():
     p.add_argument('--hold',type=float,default=2.5,help='Min. sekonda titulli i plotë; udhëzim i ri')
     p.add_argument('--outro',type=Path,default=HERE/'10101.mp4')
     p.add_argument('--font-bold',default=str(HERE/'fontet'/'LiberationSans-Bold.ttf') if (HERE/'fontet'/'LiberationSans-Bold.ttf').exists() else None);p.add_argument('--font-italic',default=str(HERE/'fontet'/'LiberationSans-BoldItalic.ttf') if (HERE/'fontet'/'LiberationSans-BoldItalic.ttf').exists() else None);p.add_argument('--font-regular',default=str(HERE/'fontet'/'LiberationSans-Regular.ttf') if (HERE/'fontet'/'LiberationSans-Regular.ttf').exists() else None)
-    p.add_argument('--logo',choices=['auto','bardhe','kuqe'],default='auto',help='Ngjyra e logos; auto zgjedh sipas sfondit')
+    p.add_argument('--logo',choices=['bardhe'],default='bardhe',help='Vetëm logoja e bardhë (vendim i pronarit, 1 janar 2027)')
     p.add_argument('--keep-audio',action='store_true',help='Vetëm audio e burimit me të drejta/kur ka rëndësi')
     p.add_argument('--source-verified',action='store_true')
     a=p.parse_args()
@@ -81,7 +74,7 @@ def main():
     base=Image.new('RGBA',(W,H),(0,0,0,0))
     dr=ImageDraw.Draw(base)
     for y in range(1100,1721):dr.line((0,y,W-1,y),fill=(0,0,0,alpha(y)))
-    logo_color=pick_logo(a.input,a.start,duration) if a.logo=='auto' else a.logo
+    logo_color='bardhe'
     logo=Image.open(HERE/'logo'/f'ona-logo-{logo_color}.png').convert('RGBA')
     logo=logo.resize((168,round(168*logo.height/logo.width)),Image.LANCZOS)
     base.alpha_composite(logo,(36,93))
