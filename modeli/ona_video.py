@@ -62,7 +62,6 @@ def main():
     category=get_font('Liberation Sans:style=Bold',50,a.font_bold)
     intro=get_font('Liberation Sans:style=Regular',48,a.font_regular)
     label=get_font('Liberation Sans:style=Bold',28,a.font_bold)
-    brand=get_font('Liberation Sans:style=Bold Italic',35,a.font_italic)
     lines=wrap(a.headline.replace('\\n','\n'),bold)
     length=sum(map(len,lines))+len(lines)-1
     frames=round(a.duration*FPS); duration=frames/FPS
@@ -88,7 +87,6 @@ def main():
         dr.rectangle((1011-width,196,1011,241),fill=(17,25,39,255))
         dr.text((1025-width,218),a.label,font=label,anchor='lm',fill='white')
     dr.rectangle((60,1230,76,1519),fill='#8C0609')
-    dr.text((110,1574),'OPEN NEWS ALBANIA',font=brand,anchor='lm',fill='#FCFCFC',stroke_width=3,stroke_fill='#8C0609')
     def overlay(n,show_intro):
         im=base.copy(); d=ImageDraw.Draw(im); remaining=n
         if a.intro and show_intro:

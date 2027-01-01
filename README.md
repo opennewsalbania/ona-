@@ -10,3 +10,8 @@ Përdorimi:
     python3 modeli/ona_video.py --input burimi.mp4 --output videot/EMRI.mp4 --intro "TEMA" --category "POLITIKË" --headline "Titulli" --duration 10 --hold 4 --source-verified
 
 Kërkon Python 3, Pillow dhe FFmpeg.
+
+Rregulla të pronarit (1 janar 2027):
+
+- Vetëm logoja e bardhë, lart majtas.
+- Pa shkrimin „OPEN NEWS ALBANIA” poshtë titullit, në asnjë video.
