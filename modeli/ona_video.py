@@ -31,6 +31,13 @@ def wrap(txt,font,width=860):
     if not 1<=len(lines)<=4 or any(font.getlength(l)>width for l in lines):
         raise ValueError('Titulli duhet shkurtuar në maksimum 4 rreshta')
     return lines
+def pick_logo(src,start,duration):
+    # Logoja e bardhë mbi sfond të errët, e kuqe mbi sfond të çelët (sipas kontrastit mesatar në këndin e logos).
+    lum=[]
+    for k in range(6):
+        raw=subprocess.check_output(['ffmpeg','-v','error','-ss',str(start+duration*(k+0.5)/6),'-i',str(src),'-frames:v','1','-vf','scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,crop=168:112:36:93,scale=16:16,format=gray','-f','rawvideo','-'])
+        lum+=[(v/255)**2.2 for v in raw]
+    return 'kuqe' if lum and sum(lum)/len(lum)>0.33 else 'bardhe'
 def alpha(y):
     # Gradenti i lokalizuar: vlerësim nga një kuadër EESC, jo vlerat e kodit origjinal.
     if y<=1100 or y>=1720: return 0
@@ -50,6 +57,7 @@ def main():
     p.add_argument('--hold',type=float,default=2.5,help='Min. sekonda titulli i plotë; udhëzim i ri')
     p.add_argument('--outro',type=Path,default=HERE/'10101.mp4')
     p.add_argument('--font-bold',default=str(HERE/'fontet'/'LiberationSans-Bold.ttf') if (HERE/'fontet'/'LiberationSans-Bold.ttf').exists() else None);p.add_argument('--font-italic',default=str(HERE/'fontet'/'LiberationSans-BoldItalic.ttf') if (HERE/'fontet'/'LiberationSans-BoldItalic.ttf').exists() else None);p.add_argument('--font-regular',default=str(HERE/'fontet'/'LiberationSans-Regular.ttf') if (HERE/'fontet'/'LiberationSans-Regular.ttf').exists() else None)
+    p.add_argument('--logo',choices=['auto','bardhe','kuqe'],default='auto',help='Ngjyra e logos; auto zgjedh sipas sfondit')
     p.add_argument('--keep-audio',action='store_true',help='Vetëm audio e burimit me të drejta/kur ka rëndësi')
     p.add_argument('--source-verified',action='store_true')
     a=p.parse_args()
@@ -73,15 +81,19 @@ def main():
     base=Image.new('RGBA',(W,H),(0,0,0,0))
     dr=ImageDraw.Draw(base)
     for y in range(1100,1721):dr.line((0,y,W-1,y),fill=(0,0,0,alpha(y)))
-    dr.rectangle((69,93,429,183),fill='#FCFCFC')
+    logo_color=pick_logo(a.input,a.start,duration) if a.logo=='auto' else a.logo
+    logo=Image.open(HERE/'logo'/f'ona-logo-{logo_color}.png').convert('RGBA')
+    logo=logo.resize((168,round(168*logo.height/logo.width)),Image.LANCZOS)
+    base.alpha_composite(logo,(36,93))
+    dr.rectangle((651,93,1011,183),fill='#FCFCFC')
     cat=a.category.upper()
     if category.getlength(cat)>340:p.error('Kategoria shumë e gjatë')
-    dr.text((249,138),cat,font=category,anchor='mm',fill='#454545')
+    dr.text((831,138),cat,font=category,anchor='mm',fill='#454545')
     if a.label:
         width=round(label.getlength(a.label))+28
-        if width>900:p.error('Etiketa shumë e gjatë')
-        dr.rectangle((69,196,69+width,241),fill=(17,25,39,255))
-        dr.text((83,218),a.label,font=label,anchor='lm',fill='white')
+        if width>770:p.error('Etiketa shumë e gjatë')
+        dr.rectangle((1011-width,196,1011,241),fill=(17,25,39,255))
+        dr.text((1025-width,218),a.label,font=label,anchor='lm',fill='white')
     dr.rectangle((60,1230,76,1519),fill='#8C0609')
     dr.text((110,1574),'OPEN NEWS ALBANIA',font=brand,anchor='lm',fill='#FCFCFC',stroke_width=3,stroke_fill='#8C0609')
     def overlay(n,show_intro):
@@ -121,5 +133,5 @@ def main():
         run(oc)
         # Re-encode concat: uniform frame rate, no timestamp gap.
         run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(body),'-i',str(outro),'-filter_complex','[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]','-map','[v]','-map','[a]',*common,'-movflags','+faststart',str(a.output)])
-    print(json.dumps({'output':str(a.output),'profile':'Rindërtim, jo burimi origjinal','lines':lines,'body_seconds':duration,'typewriter_cps':CPS},ensure_ascii=False))
+    print(json.dumps({'output':str(a.output),'profile':'Rindërtim, jo burimi origjinal','lines':lines,'logo':logo_color,'body_seconds':duration,'typewriter_cps':CPS},ensure_ascii=False))
 if __name__=='__main__':main()
